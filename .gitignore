@@ -1,0 +1,50 @@
+# Python bytecode and build output
+__pycache__/
+*.py[cod]
+*.so
+build/
+dist/
+wheels/
+*.egg-info/
+.eggs/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Test, lint, and type-check caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.pytype/
+.tox/
+.nox/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+
+# Claude Code and other agent-local files
+.claude/settings.local.json
+CLAUDE.local.md
+
+# Editors
+.idea/
+.vscode/
+*.swp
+*~
+
+# OS files
+.DS_Store
+._*
+Thumbs.db
+Desktop.ini

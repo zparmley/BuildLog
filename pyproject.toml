@@ -1,0 +1,26 @@
+[project]
+name = "buildlog"
+version = "0.1.0"
+description = "Initialize a project with an agent-oriented build log (BuildLog.md and BuildLogGuidelines.md)."
+readme = "README.md"
+authors = [
+    { name = "Zachary Parmley", email = "zachary.craig@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "jinja2>=3.1.6",
+    "questionary>=2.1.1",
+    "typer>=0.29.3",
+]
+
+[project.scripts]
+buildlog = "buildlog.cli:app"
+
+[build-system]
+requires = ["uv_build>=0.11.17,<0.12.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]

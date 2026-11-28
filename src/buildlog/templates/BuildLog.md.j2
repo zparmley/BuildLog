@@ -1,0 +1,123 @@
+{#-
+  Template for a new project's BuildLog.md. Rendered by `buildlog.render`.
+  The environment sets trim_blocks and lstrip_blocks: a line holding only a
+  block tag disappears from the output. Sections without content are omitted,
+  per BuildLogGuidelines.md.
+-#}
+# {{ project_name }} Build Log
+
+This is the build log for {{ project_name }}.
+
+**Stop!** Before contributing to this file, **read and understand**
+`BuildLogGuidelines.md`. Reading `BuildLogGuidelines.md` also explains how to
+interpret this file.
+
+## Current State
+
+### Baseline
+
+{{ baseline | para }}
+
+### Living Docs
+
+{% if has_readme %}
+- [README.md](README.md) — Existing project README.
+{% else %}
+None yet.
+{% endif %}
+
+### Active Open Questions
+
+{% for q in open_questions %}
+{{ ("- **" ~ q.id ~ "**: " ~ q.text) | item(2) }}
+{% else %}
+None open.
+{% endfor %}
+
+### Next Steps
+
+{% for step in next_steps %}
+{{ ("- " ~ step) | item(2) }}
+{% endfor %}
+
+## {{ date }}.0 Initial session
+
+Author: {{ author }}
+Areas: {{ areas | join(", ") }}
+
+### Summary
+
+{% filter para %}
+{% if existing %}
+Added a build log (`BuildLogGuidelines.md` and `BuildLog.md`) to the existing
+{{ project_name }} project to track development across sessions.
+{% else %}
+Initialized the {{ project_name }} build log with `BuildLogGuidelines.md` and
+`BuildLog.md` to track development across sessions.
+{% endif %}
+{{ description }}
+{% endfilter %}
+
+
+### Outcomes
+
+- Created the build log (`BuildLog.md`) and added the build log guidelines
+  (`BuildLogGuidelines.md`).
+{% if concept or user_stories %}
+- Documented the initial {{ project_name }} concept.
+{% endif %}
+{{ ("- Verification: " ~ baseline) | item(2) }}
+
+{% if decisions %}
+### Decisions
+
+{% for d in decisions %}
+{{ ("- **" ~ d.id ~ "**: " ~ d.text) | item(2) }}
+{% endfor %}
+
+{% endif %}
+{% if open_questions %}
+### Open Questions
+
+{% for q in open_questions %}
+{{ ("- **" ~ q.id ~ "**: " ~ q.text) | item(2) }}
+{% endfor %}
+
+{% endif %}
+### Next Steps
+
+{% for step in next_steps %}
+{{ ("- " ~ step) | item(2) }}
+{% endfor %}
+
+### Changelog
+
+- `BuildLogGuidelines.md` — Added the build log format, language, and workflow
+  guidelines.
+{{ ("- `BuildLog.md` — Created the " ~ project_name ~ " build log and recorded the initial session.") | item(2) }}
+
+{% if concept or user_stories %}
+### Additional Details
+
+{% if concept %}
+#### Initial Concept
+
+{{ concept }}
+
+{% endif %}
+{% for story in user_stories %}
+#### User Story {{ loop.index }}
+
+{% filter para %}
+The exploratory user story below illustrates the intended utility of
+{{ project_name }} as envisioned during this first session. Do not treat this
+user story as a fixed specification.
+{% endfilter %}
+
+
+{% for step in story %}
+{{ (loop.index ~ ". " ~ step) | item(3) }}
+{% endfor %}
+
+{% endfor %}
+{% endif %}
