@@ -244,3 +244,53 @@ def test_cli_concept_is_wrapped(tmp_path: Path):
 
 def test_guidelines_carry_a_version_line():
     assert re.search(r"^Guidelines version: \d+$", guidelines_text(), flags=re.M)
+
+
+def test_living_docs_render_with_readme_first():
+    text = render_buildlog(
+        InitAnswers(
+            "W", "D", "a",
+            existing_entries=["README.md", "docs/"],
+            living_docs=["docs/design.md=Architecture overview", "docs/my notes.md"],
+        )
+    )
+    assert_well_formed(text)
+    assert (
+        "### Living Docs\n\n"
+        "- [README.md](README.md) — Existing project README.\n"
+        "- [docs/design.md](docs/design.md) — Architecture overview.\n"
+        "- [docs/my notes.md](<docs/my notes.md>)\n"
+    ) in text
+
+
+def test_given_readme_living_doc_is_not_duplicated():
+    text = render_buildlog(
+        InitAnswers("W", "D", "a", existing_entries=["README.md"],
+                    living_docs=["README.md=Setup and usage"])
+    )
+    assert text.count("[README.md]") == 1
+    assert "Setup and usage." in text
+
+
+def test_cli_living_doc_flag_and_missing_warning(tmp_path: Path):
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs" / "spec.md").write_text("")
+    result = runner.invoke(
+        app,
+        ["init", "--dir", str(tmp_path), "-n", "W", "--description", "D",
+         "--living-doc", "docs/spec.md=The spec", "--living-doc", "docs/missing.md"],
+    )
+    assert result.exit_code == 0, result.output
+    assert "living doc not found: docs/missing.md" in result.output
+    assert "not found: docs/spec.md" not in result.output
+    text = (tmp_path / "BuildLog.md").read_text()
+    assert "- [docs/spec.md](docs/spec.md) — The spec." in text
+
+
+def test_cli_living_doc_without_path_is_rejected(tmp_path: Path):
+    result = runner.invoke(
+        app, ["init", "--dir", str(tmp_path), "-n", "W", "--description", "D",
+              "--living-doc", "=no path"],
+    )
+    assert result.exit_code == 2
+    assert not (tmp_path / "BuildLog.md").exists()

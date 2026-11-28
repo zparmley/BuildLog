@@ -11,22 +11,31 @@ interpret this file.
 ### Baseline
 
 `uv`-packaged Python project `buildlog` with a working `buildlog init` command.
-`uv run pytest` passes (17 passed); the interactive prompts have no automated
-tests. The first commit contains this state; its files were audited for a
-public repository.
+`uv run pytest` passes (21 passed); the interactive prompts have no automated
+tests. Agents can install BuildLog into a project by following `INSTALL.md`;
+that procedure has not yet been tested by an agent end to end.
 
 ### Living Docs
 
-- [README.md](README.md) — Usage of `buildlog init` and development commands.
+- [README.md](README.md) — Install options, usage of `buildlog init`, and
+  development commands.
+- [INSTALL.md](INSTALL.md) — Procedure for agents that install BuildLog into a
+  project.
+- [AGENTS.md](AGENTS.md) — Instructions for agents working on this repository
+  (`CLAUDE.md` imports it).
 - [src/buildlog/templates/BuildLogGuidelines.md](src/buildlog/templates/BuildLogGuidelines.md)
   — Source of truth for the build log rules that `buildlog init` writes out.
 
 ### Active Open Questions
 
 - **Q-001**: Do we build a TUI view?
+- **Q-006**: Should `INSTALL.md` and the README install from release tags
+  (for example, `v0.1.0`) instead of `main`?
 
 ### Next Steps
 
+- Test the agentic install: in a new project, ask an agent to "install
+  https://github.com/zparmley/BuildLog" and record friction.
 - Install the tool globally (`uv tool install .`) and run `buildlog init` in a
   new empty directory to test the intended workflow end to end.
 - Add tests for the interactive prompt flow in `src/buildlog/cli.py`.
@@ -326,3 +335,97 @@ the repository goes public.
 - `.gitignore` — Added secrets (`.env*`, keys), agent-local files
   (`.claude/settings.local.json`, `CLAUDE.local.md`), test and lint caches,
   editor files, and OS files.
+
+## 2026-11-28.3 Add the agentic install path and `--living-doc`
+
+Author: zparmley, claude-code/claude-opus-5-5
+Areas: install, docs, cli, templates
+
+### Summary
+
+Added a second install path: a human asks a coding agent to "install
+https://github.com/zparmley/BuildLog", and the agent follows `INSTALL.md`.
+Added `AGENTS.md` for agents working on this repository, install sections in
+`README.md`, and a repeatable `--living-doc` flag so agents can list existing
+docs through `buildlog init`.
+
+### Outcomes
+
+- `INSTALL.md` defines the agent install procedure:
+  - Read the guidelines, infer values from the project, and ask the human once
+    for the rest.
+  - Write the files with `uvx --from git+https://github.com/zparmley/BuildLog
+    buildlog init --no-input` (dry run first), or manually if `uv` is missing.
+  - Add a "read the build log" section to the project's agent instruction file,
+    asking first if the file exists.
+  - Never overwrite `BuildLog.md`, copy the guidelines byte for byte, and do
+    not commit.
+- `README.md` has `Install` sections (agent and CLI) and a note that directs
+  agents to `INSTALL.md`.
+- `AGENTS.md` separates installers (go to `INSTALL.md`) from agents working on
+  this repository (build log, layout, rules, commands). `CLAUDE.md` imports
+  `AGENTS.md` so Claude Code reads it.
+- `buildlog init --living-doc PATH=description` (repeatable) lists living docs
+  in `Current State`. An existing `README.md` is still listed automatically
+  unless given. The CLI warns when a listed path does not exist.
+- Verified that `uvx --from git+https://github.com/zparmley/BuildLog buildlog`
+  runs from GitHub and that the raw guidelines URL serves the file. Ran the
+  documented `INSTALL.md` command against a scratch project.
+- Verification: `uv run pytest` passes (21 passed, 0 failed). No agent has run
+  `INSTALL.md` end to end yet.
+
+### Decisions
+
+- **D-015**: Put the agent install procedure in `INSTALL.md`, and direct
+  agents to it from `README.md` and `AGENTS.md` — An agent asked to install a
+  repository reads the README first. `AGENTS.md` conventionally addresses
+  agents working in the repository itself, so install steps there could make
+  an agent "install" into this repository. (Rejected: install steps in
+  `AGENTS.md`; install steps inline in `README.md`)
+- **D-016**: The agent install prefers `buildlog init --no-input` through
+  `uvx`, with a manual fallback — The CLI produces consistent, guideline-
+  conformant output; the agent only supplies values.
+- **D-017**: The install adds a "read the build log" section to the target
+  project's agent instruction file, asking first if the file exists — Without
+  the pointer, the human must direct every future session to the log.
+- **D-018**: `INSTALL.md` and the README install from `main` for now (see
+  Q-006).
+
+### Findings
+
+- `README.md` had a broken shell example: a comment after a line-continuation
+  backslash (`--no-input \    # ...`) ends the command early. Fixed by
+  moving the comments out of the code block.
+- Web-reading agent tools often summarize or convert pages, which would
+  corrupt a "verbatim" copy of `BuildLogGuidelines.md`. `INSTALL.md` requires
+  `uvx` or a raw download such as `curl`.
+
+### Open Questions
+
+- **Q-006**: Should `INSTALL.md` and the README install from release tags
+  (for example, `v0.1.0`) instead of `main`?
+
+### Next Steps
+
+- Test the agentic install: in a new project, ask an agent to "install
+  https://github.com/zparmley/BuildLog" and record friction.
+- Install the tool globally (`uv tool install .`) and run `buildlog init` in a
+  new empty directory to test the intended workflow end to end.
+- Add tests for the interactive prompt flow in `src/buildlog/cli.py`.
+- Clean up the `--help` output in `buildlog init` (`<bool>` and `<list[str]>`
+  metavars).
+
+### Changelog
+
+- `INSTALL.md` — New: agent install procedure.
+- `AGENTS.md`, `CLAUDE.md` — New: instructions for agents working on this
+  repository; `CLAUDE.md` imports `AGENTS.md`.
+- `README.md` — `Install` sections, agent note, `--living-doc` example, fixed
+  shell example.
+- `src/buildlog/render.py` — `LivingDoc`, `parse_living_doc`,
+  `resolve_living_docs`; `InitAnswers.living_docs`.
+- `src/buildlog/templates/BuildLog.md.j2` — `Living Docs` renders the
+  `living_docs` list.
+- `src/buildlog/cli.py` — `--living-doc` flag, living-doc prompt, and missing
+  path warning.
+- `tests/test_init.py` — Living-doc rendering and CLI tests.

@@ -24,6 +24,7 @@ from buildlog.render import (
     default_next_step,
     existing_outputs,
     render_buildlog,
+    resolve_living_docs,
     scan_directory,
     write_project,
 )
@@ -141,6 +142,17 @@ def _interactive(answers: InitAnswers, given: set[str], directory: Path) -> None
             "Decisions already made, each with its rationale "
             "(for example: Use Python — the team knows it well).",
         )
+    if "living_docs" not in given:
+        readme_note = (
+            " README.md is listed automatically."
+            if "README.md" in answers.existing_entries
+            else ""
+        )
+        answers.living_docs = _ask_list(
+            "Living doc",
+            "Existing docs to list in Current State, as PATH=description "
+            "(for example: docs/design.md=Architecture overview)." + readme_note,
+        )
     if "questions" not in given:
         answers.open_questions = _ask_list("Open question", "Known unknowns.")
     if "next_steps" not in given:
@@ -216,6 +228,13 @@ def init(
         Optional[list[str]],
         typer.Option(help="A goal for the first work session. Repeatable."),
     ] = None,
+    living_doc: Annotated[
+        Optional[list[str]],
+        typer.Option(
+            help="A living doc as PATH=description (or PATH). Repeatable. "
+            "An existing README.md is listed automatically."
+        ),
+    ] = None,
     user_story: Annotated[
         Optional[list[str]],
         typer.Option(help="A user story, one step per line. Repeatable."),
@@ -263,6 +282,7 @@ def init(
             "questions": question,
             "next_steps": next_step,
             "user_stories": user_story,
+            "living_docs": living_doc,
         }.items()
         if value is not None
     }
@@ -278,6 +298,7 @@ def init(
         open_questions=question or [],
         next_steps=next_step or [],
         user_stories=[_parse_story(s) for s in user_story or []],
+        living_docs=living_doc or [],
     )
 
     directory = directory.resolve()
@@ -296,7 +317,13 @@ def init(
             err.print(f"[red]Missing required option(s):[/red] {', '.join(missing)}")
             raise typer.Exit(2)
 
-    text = render_buildlog(answers)
+    try:
+        text = render_buildlog(answers)
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc)) from None
+    for doc in resolve_living_docs(answers):
+        if not (directory / doc.path).exists():
+            err.print(f"[yellow]Warning:[/yellow] living doc not found: {doc.path}")
 
     if dry_run:
         sys.stdout.write(text)

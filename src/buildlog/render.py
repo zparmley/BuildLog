@@ -57,6 +57,8 @@ class InitAnswers:
     user_stories: list[list[str]] = field(default_factory=list)
     existing_entries: list[str] = field(default_factory=list)
     """Top-level entries already in the target directory (see `scan_directory`)."""
+    living_docs: list[str] = field(default_factory=list)
+    """Living docs as `PATH=description` or `PATH` (see `parse_living_doc`)."""
 
 
 def scan_directory(directory: Path) -> list[str]:
@@ -87,6 +89,39 @@ def default_baseline(existing_entries: list[str]) -> str:
 
 def default_next_step(existing_entries: list[str]) -> str:
     return EXISTING_NEXT_STEP if existing_entries else DEFAULT_NEXT_STEP
+
+
+@dataclass(frozen=True)
+class LivingDoc:
+    path: str
+    description: str = ""
+
+    @property
+    def target(self) -> str:
+        """Markdown link target; angle brackets allow spaces in the path."""
+        return f"<{self.path}>" if " " in self.path else self.path
+
+
+README_LIVING_DOC = LivingDoc("README.md", "Existing project README.")
+
+
+def parse_living_doc(value: str) -> LivingDoc:
+    """Parse `PATH=description` or `PATH` into a `LivingDoc`."""
+    path, _, description = value.partition("=")
+    path = path.strip()
+    if not path:
+        raise ValueError(f"living doc has no path: {value!r}")
+    return LivingDoc(path, _sentence(description) if description.strip() else "")
+
+
+def resolve_living_docs(answers: InitAnswers) -> list[LivingDoc]:
+    """Return the given living docs, plus an existing `README.md` if not given."""
+    docs = [parse_living_doc(v) for v in answers.living_docs if v.strip()]
+    if "README.md" in answers.existing_entries and all(
+        d.path.removeprefix("./") != "README.md" for d in docs
+    ):
+        docs.insert(0, README_LIVING_DOC)
+    return docs
 
 
 @dataclass(frozen=True)
@@ -243,7 +278,7 @@ def render_buildlog(answers: InitAnswers) -> str:
         or [default_next_step(answers.existing_entries)],
         user_stories=stories,
         existing=bool(answers.existing_entries),
-        has_readme="README.md" in answers.existing_entries,
+        living_docs=resolve_living_docs(answers),
     )
     return text.rstrip() + "\n"
 

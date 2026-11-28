@@ -20,11 +20,11 @@ interpret this file.
 
 ### Living Docs
 
-{% if has_readme %}
-- [README.md](README.md) — Existing project README.
+{% for doc in living_docs %}
+{{ ("- [" ~ doc.path ~ "](" ~ doc.target ~ ")" ~ ((" — " ~ doc.description) if doc.description else "")) | item(2) }}
 {% else %}
 None yet.
-{% endif %}
+{% endfor %}
 
 ### Active Open Questions
 
