@@ -246,6 +246,14 @@ def test_guidelines_carry_a_version_line():
     assert re.search(r"^Guidelines version: \d+$", guidelines_text(), flags=re.M)
 
 
+def test_guidelines_define_compaction():
+    text = guidelines_text()
+    assert "## Compaction" in text
+    assert "`docs/BuildLogArchive.md`" in text
+    assert "more than 40 entries" in text
+    assert "docs/archive/" not in text
+
+
 def test_living_docs_render_with_readme_first():
     text = render_buildlog(
         InitAnswers(

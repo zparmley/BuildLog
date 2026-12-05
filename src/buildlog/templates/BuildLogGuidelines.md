@@ -1,6 +1,6 @@
 # Build Log Guidelines
 
-Guidelines version: 1
+Guidelines version: 2
 
 This document defines the rules and format for `BuildLog.md`, the build log for
 this project. Both files live at the repository root.
@@ -35,7 +35,8 @@ comments.
 - **Append-only entries**: Session entries are immutable once recorded. Do not
   edit past entries to revise decisions, close questions, or fix earlier
   assumptions. Record corrections, superseding decisions, and resolutions in the
-  current session's entry.
+  current session's entry. The only exception is [Compaction](#compaction),
+  which moves entries and rewrites links in them without changing their text.
 - **File layout**: `BuildLog.md` contains, in order: an `#` (H1) title naming
   the project, a short preamble pointing readers to this document, the
   `## Current State` block, then session entries.
@@ -52,11 +53,9 @@ comments.
     Write "None open." if none remain.
   - `### Next Steps`: The current handoff list, matching the `Next Steps` of
     the most recent entry.
-- **Archiving**: When `BuildLog.md` becomes too large to scan efficiently (for
-  example, after 30–50 sessions or a major milestone), move older entries to an
-  archive file such as `docs/archive/BuildLog-YYYY-QN.md` after graduating any
-  durable decisions and findings to living docs. Decision and question IDs
-  continue across archives; they never reset.
+- **Archive**: Older entries move to `docs/BuildLogArchive.md` during
+  [Compaction](#compaction). Decision and question IDs continue across
+  `BuildLog.md` and the archive; they never reset.
 - **This document**: Do not edit `BuildLogGuidelines.md` unless the human asks.
   The `Guidelines version` line identifies which version of these guidelines
   the project uses. To migrate to a newer version, diff this file against the
@@ -69,8 +68,8 @@ comments.
 1. Read this document in full.
 2. Read `## Current State` in `BuildLog.md`.
 3. If `BuildLog.md` has 10 entries or fewer, read every entry. Otherwise, read
-   the most recent entry in full, and search older entries and archives by ID,
-   `Areas` tag, or file path as needed.
+   the most recent entry in full, and search older entries and
+   `docs/BuildLogArchive.md` by ID, `Areas` tag, or file path as needed.
    - If `BuildLog.md` still contains unfilled template placeholders (text in
      `{curly braces}` outside code blocks), ask the human to fill them in before
      you do any other work.
@@ -80,7 +79,7 @@ comments.
    - **Baseline**: the verification status in the most recent `Outcomes`.
 5. Determine the next identifiers: the session identifier (see
    [Entry Format](#entry-format)), and the next `D-NNN` and `Q-NNN` (highest
-   existing ID across `BuildLog.md` and any archives, plus one).
+   existing ID across `BuildLog.md` and `docs/BuildLogArchive.md`, plus one).
 6. Before changing any files, report to the human: a short summary of the
    current state, the open questions that block or shape the work, and a
    proposed plan for the session. Wait for the human to confirm or redirect.
@@ -102,6 +101,74 @@ comments.
   constraints) to living docs and link to them from the entry.
 - Write exactly one entry per session. If work continues after the entry is
   recorded, treat that work as a new session with the next session index.
+- After you append the entry, if `BuildLog.md` has more than 40 entries, ask
+  the human whether to compact it. If the human agrees, follow
+  [Compaction](#compaction).
+
+## Compaction
+
+Compaction keeps `BuildLog.md` small enough to read at the start of a session.
+It moves older entries to `docs/BuildLogArchive.md`. Compact only at session
+end, after the session's entry is appended, and only when the human confirms.
+
+### Trigger and Scope
+
+- Compact when `BuildLog.md` has more than 40 entries.
+- Keep the 10 most recent entries in `BuildLog.md`. Move every older entry,
+  including the initial entry, to `docs/BuildLogArchive.md`.
+- Do not change anything in `BuildLog.md` other than the moved entries and
+  the links described in [Update References](#update-references). The title,
+  preamble, and `## Current State` block (including `Living Docs`,
+  `Active Open Questions`, and `Next Steps`) stay as they are.
+
+### Before Moving Entries
+
+- Graduate durable content in the entries to move (specifications,
+  architecture, recurring constraints, and the initial entry's project brief)
+  to living docs, if it is not there already.
+- Make sure every unresolved `Q-NNN` in the entries to move is listed in
+  `### Active Open Questions`.
+
+### Archive File
+
+- If `docs/BuildLogArchive.md` does not exist, create it with an `#` (H1)
+  title (`{Project} Build Log Archive`) and a short preamble. The preamble
+  states that the file holds entries moved from `BuildLog.md` and links to
+  `../BuildLog.md` and `../BuildLogGuidelines.md`. The archive has no
+  `## Current State` block.
+- Append the moved entries to the bottom of the archive, in chronological
+  order. The archive stays in chronological order across compactions.
+- Move each entry whole. Do not change headings or text. The only allowed
+  change is to rewrite relative links: the archive is in `docs/`, so a link
+  such as `[README.md](README.md)` becomes `[README.md](../README.md)`. Do not
+  change absolute URLs or links that only contain an anchor.
+
+### Update References
+
+Entry headings keep their text, so their anchors do not change. Only the file
+that contains them changes.
+
+- Search the repository's tracked text files for links to the moved entries.
+  These include `BuildLog.md`, living docs, agent instruction files (such as
+  `AGENTS.md` or `CLAUDE.md`), and code comments. A link to a moved entry
+  contains `BuildLog.md#` followed by the anchor of that entry's heading.
+- Rewrite each link so it points to the same anchor in
+  `docs/BuildLogArchive.md`, with a path that is correct relative to the file
+  that contains the link (for example, `docs/BuildLogArchive.md#...` from the
+  repository root, or `BuildLogArchive.md#...` from inside `docs/`).
+- Inside `BuildLog.md`, also rewrite anchor-only links (`#...`) that point to
+  moved entries.
+- Inside the archive, rewrite links from moved entries to entries that stay in
+  `BuildLog.md` so they point to `../BuildLog.md#...`.
+- Plain-text references to IDs (`D-NNN`, `Q-NNN`) or session identifiers need
+  no change. Agents search both files for them.
+
+### Record the Compaction
+
+- In the current session's entry, add an Outcome that names the moved session
+  range (for example, "Compacted `BuildLog.md`: moved `2026-01-05.0` through
+  `2026-06-30.1` to `docs/BuildLogArchive.md`") and lists the files whose
+  links were updated.
 
 ## Initial Entry
 

@@ -11,8 +11,9 @@ interpret this file.
 ### Baseline
 
 `uv`-packaged Python project `buildlog` with a working `buildlog init` command.
-`uv run pytest` passes (21 passed); the interactive prompts have no automated
-tests. Agents can install BuildLog into a project by following `INSTALL.md`;
+`uv run pytest` passes (22 passed); the interactive prompts have no automated
+tests. The bundled guidelines are at version 2; the root copy is still at
+version 1. Agents can install BuildLog into a project by following `INSTALL.md`;
 that procedure has not yet been tested by an agent end to end.
 
 ### Living Docs
@@ -34,6 +35,7 @@ that procedure has not yet been tested by an agent end to end.
 
 ### Next Steps
 
+- Decide when to copy guidelines version 2 to the root `BuildLogGuidelines.md`.
 - Test the agentic install: in a new project, ask an agent to "install
   https://github.com/zparmley/BuildLog" and record friction.
 - Install the tool globally (`uv tool install .`) and run `buildlog init` in a
@@ -429,3 +431,80 @@ docs through `buildlog init`.
 - `src/buildlog/cli.py` — `--living-doc` flag, living-doc prompt, and missing
   path warning.
 - `tests/test_init.py` — Living-doc rendering and CLI tests.
+
+## 2026-12-05.0 Add compaction rules to the guidelines
+
+Author: zparmley, claude-code/claude-opus-5-5
+Areas: guidelines, templates
+
+### Summary
+
+Added a `Compaction` section to the bundled `BuildLogGuidelines.md` and raised
+it to `Guidelines version: 2`. When `BuildLog.md` has more than 40 entries,
+agents move all but the 10 most recent entries to `docs/BuildLogArchive.md` and
+update links that point to the moved entries. The root `BuildLogGuidelines.md`
+stays at version 1 at the human's request.
+
+### Outcomes
+
+- The bundled guidelines define compaction:
+  - Trigger: more than 40 entries. Keep the 10 most recent; archive the rest,
+    including the initial entry.
+  - Timing: at session end, after the new entry is appended, and only when the
+    human confirms. `Session End` now includes this check.
+  - Only entries move. The title, preamble, and `## Current State` stay
+    unchanged.
+  - Before moving entries, graduate durable content and copy unresolved
+    `Q-NNN` to `Active Open Questions`.
+  - Moved entries keep their text; relative links in them are rewritten for
+    `docs/` (for example, `README.md` becomes `../README.md`).
+  - Links to moved entries in tracked files are rewritten to point to
+    `docs/BuildLogArchive.md`. Plain-text IDs need no change.
+- The append-only rule has one exception: compaction.
+- The single archive file `docs/BuildLogArchive.md` replaces the earlier
+  per-quarter `docs/archive/BuildLog-YYYY-QN.md` suggestion.
+- Verification: `uv run pytest` passes (22 passed, 0 failed).
+
+### Decisions
+
+- **D-019**: Compact when `BuildLog.md` has more than 40 entries, keeping the
+  10 most recent — 10 entries match the Session Start threshold for reading
+  every entry. (Rejected: the earlier vague "30–50 sessions" rule)
+- **D-020**: Use one archive file, `docs/BuildLogArchive.md`, appended in
+  chronological order — One fixed path is easy for agents to find and search.
+  (Rejected: per-quarter files in `docs/archive/`)
+- **D-021**: Compact at session end, after the entry is appended, and only
+  when the human confirms — Compaction is a large edit and the human keeps
+  control. (Rejected: automatic compaction; compaction at session start)
+- **D-022**: Archive the initial entry like any other entry — The project
+  brief in that entry must graduate to living docs anyway.
+- **D-023**: Do not add the archive to `Living Docs` during compaction — The
+  human asked that everything except entries stay unchanged, and the archive is
+  episodic memory, not living documentation.
+- **D-024**: Do not copy guidelines version 2 to the root
+  `BuildLogGuidelines.md` in this session — The human's choice. This repository
+  follows version 1 until the root copy is updated.
+
+### Findings
+
+- Moving an entry from the repository root to `docs/` breaks relative links in
+  that entry. Heading anchors do not change, so links to moved entries only
+  need a new file path.
+
+### Next Steps
+
+- Decide when to copy guidelines version 2 to the root `BuildLogGuidelines.md`.
+- Test the agentic install: in a new project, ask an agent to "install
+  https://github.com/zparmley/BuildLog" and record friction.
+- Install the tool globally (`uv tool install .`) and run `buildlog init` in a
+  new empty directory to test the intended workflow end to end.
+- Add tests for the interactive prompt flow in `src/buildlog/cli.py`.
+- Clean up the `--help` output in `buildlog init` (`<bool>` and `<list[str]>`
+  metavars).
+
+### Changelog
+
+- `src/buildlog/templates/BuildLogGuidelines.md` — Added `## Compaction`;
+  updated the append-only rule, `Archive` rule, `Session Start`, and
+  `Session End`; version 2.
+- `tests/test_init.py` — `test_guidelines_define_compaction`.
